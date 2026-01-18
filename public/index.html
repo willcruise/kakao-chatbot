@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>설비 정비 요청 관리 시스템</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background-color: #f5f5f5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      font-size: 24px;
+      color: #333;
+      margin-bottom: 5px;
+    }
+
+    .subtitle {
+      color: #666;
+      font-size: 14px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .stat-card.total {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .stat-label {
+      font-size: 14px;
+      opacity: 0.8;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 32px;
+      font-weight: bold;
+    }
+
+    .stat-card.total .stat-label,
+    .stat-card.total .stat-value {
+      color: white;
+    }
+
+    .controls {
+      background: white;
+      padding: 15px 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .controls label {
+      font-size: 14px;
+      color: #666;
+    }
+
+    .controls select {
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    .controls button {
+      padding: 8px 16px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin-left: auto;
+    }
+
+    .controls button:hover {
+      background: #5568d3;
+    }
+
+    .table-container {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead {
+      background: #f8f9fa;
+    }
+
+    th {
+      padding: 12px;
+      text-align: left;
+      font-size: 13px;
+      color: #666;
+      font-weight: 600;
+      border-bottom: 2px solid #e9ecef;
+    }
+
+    td {
+      padding: 12px;
+      font-size: 14px;
+      border-bottom: 1px solid #e9ecef;
+    }
+
+    tr:hover {
+      background: #f8f9fa;
+      cursor: pointer;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status-신규 { background: #e3f2fd; color: #1976d2; }
+    .status-대기 { background: #fff3e0; color: #f57c00; }
+    .status-작업중 { background: #f3e5f5; color: #7b1fa2; }
+    .status-완료 { background: #e8f5e9; color: #388e3c; }
+    .status-지연 { background: #ffebee; color: #c62828; }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 8px;
+      width: 90%;
+      max-width: 600px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    }
+
+    .modal-header {
+      padding: 20px;
+      border-bottom: 1px solid #e9ecef;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 {
+      font-size: 20px;
+      color: #333;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: #999;
+    }
+
+    .close-btn:hover {
+      color: #333;
+    }
+
+    .modal-body {
+      padding: 20px;
+    }
+
+    .detail-row {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 10px;
+      margin-bottom: 15px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .detail-row:last-child {
+      border-bottom: none;
+    }
+
+    .detail-label {
+      font-weight: 600;
+      color: #666;
+      font-size: 14px;
+    }
+
+    .detail-value {
+      color: #333;
+      font-size: 14px;
+    }
+
+    .detail-value.image-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .detail-value.image-grid img {
+      width: 160px;
+      max-width: 160px;
+      height: auto;
+      border-radius: 6px;
+      object-fit: cover;
+    }
+
+    .status-update {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 4px;
+      margin-top: 20px;
+    }
+
+    .status-update h3 {
+      font-size: 16px;
+      margin-bottom: 15px;
+      color: #333;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 14px;
+      color: #666;
+      font-weight: 600;
+    }
+
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    .form-group textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .update-btn {
+      width: 100%;
+      padding: 12px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .update-btn:hover {
+      background: #5568d3;
+    }
+
+    .history-section {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 2px solid #e9ecef;
+    }
+
+    .history-section h3 {
+      font-size: 16px;
+      margin-bottom: 15px;
+      color: #333;
+    }
+
+    .history-item {
+      padding: 12px;
+      background: #f8f9fa;
+      border-radius: 4px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+
+    .history-item .history-time {
+      color: #999;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .history-item .history-content {
+      color: #333;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #999;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #999;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>설비 정비 요청 관리 시스템</h1>
+      <div class="subtitle">실시간 모니터링 대시보드</div>
+    </header>
+
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card total">
+        <div class="stat-label">전체 요청</div>
+        <div class="stat-value" id="statTotal">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">신규</div>
+        <div class="stat-value" id="stat신규">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">대기</div>
+        <div class="stat-value" id="stat대기">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">작업중</div>
+        <div class="stat-value" id="stat작업중">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">완료</div>
+        <div class="stat-value" id="stat완료">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">지연</div>
+        <div class="stat-value" id="stat지연">-</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <label for="statusFilter">상태 필터:</label>
+      <select id="statusFilter">
+        <option value="">전체</option>
+        <option value="신규">신규</option>
+        <option value="대기">대기</option>
+        <option value="작업중">작업중</option>
+        <option value="완료">완료</option>
+        <option value="지연">지연</option>
+      </select>
+      <button onclick="loadData()">새로고침</button>
+    </div>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>접수번호</th>
+            <th>상태</th>
+            <th>공정</th>
+            <th>설비</th>
+            <th>증상</th>
+            <th>긴급도</th>
+            <th>사용자</th>
+            <th>접수시간</th>
+          </tr>
+        </thead>
+        <tbody id="requestsTable">
+          <tr>
+            <td colspan="8" class="loading">데이터 로딩 중...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal" id="detailModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>요청 상세정보</h2>
+        <button class="close-btn" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody">
+        <!-- Content will be inserted here -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentRequestId = null;
+
+    // Load data on page load and set interval
+    document.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      setInterval(loadData, 30000); // Refresh every 30 seconds
+    });
+
+    // Filter change handler
+    document.getElementById('statusFilter').addEventListener('change', loadRequests);
+
+    async function loadData() {
+      await Promise.all([loadStats(), loadRequests()]);
+    }
+
+    async function loadStats() {
+      try {
+        const response = await fetch('/api/stats');
+        const data = await response.json();
+
+        if (data.ok) {
+          const stats = data.stats;
+          document.getElementById('statTotal').textContent = stats.total || 0;
+          document.getElementById('stat신규').textContent = stats.신규 || 0;
+          document.getElementById('stat대기').textContent = stats.대기 || 0;
+          document.getElementById('stat작업중').textContent = stats.작업중 || 0;
+          document.getElementById('stat완료').textContent = stats.완료 || 0;
+          document.getElementById('stat지연').textContent = stats.지연 || 0;
+        }
+      } catch (error) {
+        console.error('Failed to load stats:', error);
+      }
+    }
+
+    async function loadRequests() {
+      try {
+        const statusFilter = document.getElementById('statusFilter').value;
+        const url = statusFilter ? `/api/requests?status=${statusFilter}` : '/api/requests';
+
+        const response = await fetch(url);
+        const data = await response.json();
+
+        const tbody = document.getElementById('requestsTable');
+
+        if (data.ok && data.requests.length > 0) {
+          tbody.innerHTML = data.requests.map(req => `
+            <tr onclick="showDetail(${req.id})">
+              <td>${req.receipt_number}</td>
+              <td><span class="status-badge status-${req.status}">${req.status}</span></td>
+              <td>${req.line_label || '-'}</td>
+              <td>${req.facility || '-'}</td>
+              <td>${truncate(req.symptom, 30)}</td>
+              <td>${req.urgency || '-'}</td>
+              <td>${req.user_name || '-'}</td>
+              <td>${formatDateTime(req.created_at)}</td>
+            </tr>
+          `).join('');
+        } else {
+          tbody.innerHTML = '<tr><td colspan="8" class="empty-state">요청이 없습니다</td></tr>';
+        }
+      } catch (error) {
+        console.error('Failed to load requests:', error);
+        document.getElementById('requestsTable').innerHTML =
+          '<tr><td colspan="8" class="empty-state">데이터 로드 실패</td></tr>';
+      }
+    }
+
+    async function showDetail(id) {
+      currentRequestId = id;
+      try {
+        const [reqResponse, historyResponse] = await Promise.all([
+          fetch(`/api/requests/${id}`),
+          fetch(`/api/requests/${id}/history`)
+        ]);
+
+        const reqData = await reqResponse.json();
+        const historyData = await historyResponse.json();
+
+        if (reqData.ok) {
+          const req = reqData.request;
+          const history = historyData.ok ? historyData.history : [];
+
+          const modalBody = document.getElementById('modalBody');
+          const imageSection = Array.isArray(req.image_urls) && req.image_urls.length > 0
+            ? `
+            <div class="detail-row">
+              <div class="detail-label">첨부 사진</div>
+              <div class="detail-value image-grid">
+                ${req.image_urls.map((url, index) => `<img src="${url}" alt="증상 사진 ${index + 1}">`).join('')}
+              </div>
+            </div>
+            `
+            : req.image_url
+              ? `
+            <div class="detail-row">
+              <div class="detail-label">첨부 사진</div>
+              <div class="detail-value image-grid"><img src="${req.image_url}" alt="증상 사진"></div>
+            </div>
+            `
+              : '';
+          modalBody.innerHTML = `
+          <div class="detail-row">
+            <div class="detail-label">접수번호</div>
+            <div class="detail-value">${req.receipt_number}</div>
+          </div>
+            <div class="detail-row">
+              <div class="detail-label">상태</div>
+              <div class="detail-value"><span class="status-badge status-${req.status}">${req.status}</span></div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">공정</div>
+              <div class="detail-value">${req.line_label || '-'}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">설비</div>
+              <div class="detail-value">${req.facility || '-'}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">증상</div>
+              <div class="detail-value">${req.symptom || '-'}</div>
+            </div>
+          <div class="detail-row">
+            <div class="detail-label">긴급도</div>
+            <div class="detail-value">${req.urgency || '-'}</div>
+          </div>
+          ${imageSection}
+            <div class="detail-row">
+              <div class="detail-label">사용자</div>
+              <div class="detail-value">${req.user_name || '-'}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">접수시간</div>
+              <div class="detail-value">${formatDateTime(req.created_at)}</div>
+            </div>
+            ${req.started_at ? `
+            <div class="detail-row">
+              <div class="detail-label">작업시작</div>
+              <div class="detail-value">${formatDateTime(req.started_at)}</div>
+            </div>
+            ` : ''}
+            ${req.completed_at ? `
+            <div class="detail-row">
+              <div class="detail-label">완료시간</div>
+              <div class="detail-value">${formatDateTime(req.completed_at)}</div>
+            </div>
+            ` : ''}
+
+            <div class="status-update">
+              <h3>상태 변경</h3>
+              <div class="form-group">
+                <label>새 상태</label>
+                <select id="newStatus">
+                  <option value="신규" ${req.status === '신규' ? 'selected' : ''}>신규</option>
+                  <option value="대기" ${req.status === '대기' ? 'selected' : ''}>대기</option>
+                  <option value="작업중" ${req.status === '작업중' ? 'selected' : ''}>작업중</option>
+                  <option value="완료" ${req.status === '완료' ? 'selected' : ''}>완료</option>
+                  <option value="지연" ${req.status === '지연' ? 'selected' : ''}>지연</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>메모 (선택사항)</label>
+                <textarea id="statusComment" placeholder="상태 변경 사유나 메모를 입력하세요"></textarea>
+              </div>
+              <button class="update-btn" onclick="updateStatus()">상태 업데이트</button>
+            </div>
+
+            ${history.length > 0 ? `
+            <div class="history-section">
+              <h3>처리 이력</h3>
+              ${history.map(h => `
+                <div class="history-item">
+                  <div class="history-time">${formatDateTime(h.created_at)} - ${h.actor || '시스템'}</div>
+                  <div class="history-content">
+                    ${h.action_type}: ${h.status_from ? h.status_from + ' → ' : ''}${h.status_to || ''}
+                    ${h.comment ? '<br>' + h.comment : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            ` : ''}
+          `;
+
+          document.getElementById('detailModal').classList.add('show');
+        }
+      } catch (error) {
+        console.error('Failed to load detail:', error);
+        alert('상세 정보를 불러올 수 없습니다.');
+      }
+    }
+
+    async function updateStatus() {
+      if (!currentRequestId) return;
+
+      const newStatus = document.getElementById('newStatus').value;
+      const comment = document.getElementById('statusComment').value.trim();
+
+      try {
+        const response = await fetch(`/api/requests/${currentRequestId}/status`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            status: newStatus,
+            comment: comment || null
+          })
+        });
+
+        const data = await response.json();
+
+        if (data.ok) {
+          alert('상태가 업데이트되었습니다.');
+          closeModal();
+          loadData();
+        } else {
+          alert('상태 업데이트 실패: ' + (data.error || '알 수 없는 오류'));
+        }
+      } catch (error) {
+        console.error('Failed to update status:', error);
+        alert('상태 업데이트 중 오류가 발생했습니다.');
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('detailModal').classList.remove('show');
+      currentRequestId = null;
+    }
+
+    function formatDateTime(dateStr) {
+      if (!dateStr) return '-';
+      const date = new Date(dateStr);
+      return date.toLocaleString('ko-KR', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function truncate(str, length) {
+      if (!str) return '-';
+      return str.length > length ? str.substring(0, length) + '...' : str;
+    }
+  </script>
+</body>
+</html>

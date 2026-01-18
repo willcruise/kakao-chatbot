@@ -1,0 +1,18 @@
+[Unit]
+Description=ChatbotSkill Docker Stack
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/home/vector/chatbotskill
+ExecStart=/usr/bin/docker compose --project-directory /home/vector/chatbotskill up -d
+ExecStop=/usr/bin/docker compose --project-directory /home/vector/chatbotskill down
+TimeoutStartSec=0
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

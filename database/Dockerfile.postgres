@@ -1,0 +1,10 @@
+FROM postgres:15-alpine
+
+RUN mkdir -p /etc/postgresql/ssl
+
+COPY certs/server.crt /etc/postgresql/ssl/server.crt
+COPY certs/server.key /etc/postgresql/ssl/server.key
+
+RUN chown postgres:postgres /etc/postgresql/ssl/server.crt /etc/postgresql/ssl/server.key \
+    && chmod 600 /etc/postgresql/ssl/server.key \
+    && chmod 644 /etc/postgresql/ssl/server.crt
